@@ -15,9 +15,7 @@ pub(crate) fn fee_overpayment(
     allowance: u64,
 ) -> Result<u64, SdkError> {
     if current_fee > stored_fee {
-        return Err(SdkError::Generic(
-            "Fee increased since prepare. Please retry.".to_string(),
-        ));
+        return Err(SdkError::fees_changed());
     }
 
     let overpayment = stored_fee.saturating_sub(current_fee);
@@ -259,6 +257,14 @@ pub(crate) fn lnurl_receiver_amount_sats(
         .ok_or_else(|| SdkError::Generic("Missing invoice amount".to_string()))
 }
 
+/// The sats a conversion estimated to deliver `amount_out` may fall short by.
+pub(crate) fn slippage_margin_sats(amount_out: u128, max_slippage_bps: u32) -> u64 {
+    let margin = amount_out
+        .saturating_mul(u128::from(max_slippage_bps))
+        .div_ceil(10_000);
+    u64::try_from(margin).unwrap_or(u64::MAX)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -267,7 +273,7 @@ mod tests {
         check_lnurl_fee_not_increased, check_lnurl_sendable_range, conversion_fee_for_delivered,
         conversion_min_amount_out, fee_overpayment, fees_included_amount_to_send,
         fees_included_receiver_amount, lnurl_fees_included_invoice_amount,
-        lnurl_receiver_amount_sats,
+        lnurl_receiver_amount_sats, slippage_margin_sats,
     };
     use crate::{FeePolicy, error::SdkError};
     use macros::test_all;
@@ -290,15 +296,10 @@ mod tests {
     #[test_all]
     fn test_fee_overpayment_fee_increased_fails() {
         let result = fee_overpayment(100, 101, 0);
-        assert!(result.is_err(), "Should fail when fee increased");
-        if let Err(SdkError::Generic(msg)) = result {
-            assert!(
-                msg.contains("Fee increased since prepare"),
-                "Error should mention fee increase"
-            );
-        } else {
-            panic!("Expected Generic error");
-        }
+        assert!(
+            matches!(result, Err(SdkError::FeesChanged { .. })),
+            "Should fail when fee increased"
+        );
     }
 
     #[test_all]
@@ -947,5 +948,13 @@ mod tests {
                 expected,
             );
         }
+    }
+
+    #[test_all]
+    fn the_slippage_margin_rounds_up() {
+        assert_eq!(slippage_margin_sats(100_000, 10), 100);
+        assert_eq!(slippage_margin_sats(100_001, 10), 101);
+        assert_eq!(slippage_margin_sats(100_000, 0), 0);
+        assert_eq!(slippage_margin_sats(u128::MAX, 10_000), u64::MAX);
     }
 }
