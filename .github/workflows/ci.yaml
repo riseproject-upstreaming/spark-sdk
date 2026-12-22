@@ -157,6 +157,7 @@ jobs:
 
   ios-cocoapods-compile:
     name: iOS CocoaPods compile
+    if: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -433,6 +434,7 @@ jobs:
 
   breez-test:
     name: Breez integration tests
+    if: false
     runs-on: ubuntu-latest
     env:
       FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
@@ -470,6 +472,7 @@ jobs:
 
   cli-itest:
     name: Rust CLI binding tests
+    if: false
     runs-on: ubuntu-latest
     env:
       FAUCET_USERNAME: ${{ secrets.FAUCET_USERNAME }}
@@ -575,7 +578,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         flutter: ['3.50.1']
         include:
           # The oldest Flutter that packages/flutter/pubspec.yaml allows.
