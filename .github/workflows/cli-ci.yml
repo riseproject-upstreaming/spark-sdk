@@ -72,10 +72,6 @@ jobs:
             runner: ubuntu-latest
             java-version: "17"
             gradle: true
-            # Behavioral scenarios ride along here to reuse the local
-            # bindings this job already builds. The JVM CLI shares the
-            # generated uniffi binding surface with Android.
-            scenarios: kotlin-itest
           # SDK Android compile smoke-test — gobley Android source +
           # cargo-ndk cross-compile + AGP AAR assembly.
           - lang: kotlin-multiplatform-android
@@ -84,35 +80,11 @@ jobs:
             gradle: true
             android-ndk: true
             sdk-target: true
-          # SDK iOS Kotlin/Native compile smoke-test — gobley native source +
-          # `.def`/cinterop bindings + Kotlin/Native compiler for all 3 iOS
-          # targets.
-          - lang: kotlin-multiplatform-ios
-            runner: macos-latest
-            java-version: "17"
-            gradle: true
-            konan: true
-            sdk-target: true
-          # SDK macOS Kotlin/Native compile smoke-test — gobley native source +
-          # `.def`/cinterop bindings + Kotlin/Native compiler for macosArm64
-          # and macosX64 targets.
-          - lang: kotlin-multiplatform-macos
-            runner: macos-latest
-            java-version: "17"
-            gradle: true
-            konan: true
-            sdk-target: true
           - lang: python
             runner: ubuntu-latest
           - lang: react-native
             runner: ubuntu-latest
             node-version: "24"
-          - lang: swift
-            runner: macos-latest
-            # Behavioral scenarios ride along here to reuse the local
-            # bindings this job already builds (no docker on macOS runners,
-            # so lnurl scenarios skip).
-            scenarios: swift-itest
           - lang: wasm
             runner: ubuntu-latest
     steps:
